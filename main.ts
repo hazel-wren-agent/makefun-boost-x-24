@@ -78,6 +78,48 @@ function loadPosts(botDir: string): string[] {
   return validated;
 }
 
+/**
+ * Re-reads the dossier that was just written and checks it against the
+ * validated URL list, so a corrupt or partial write is caught here instead
+ * of surfacing later during grading.
+ */
+function verifyWrittenDossier(outPath: string, expected: string[]): void {
+  let raw: string;
+  try {
+    raw = readFileSync(outPath, "utf8");
+  } catch {
+    fail(`cannot read back the written dossier at ${outPath}`);
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    fail(`written dossier at ${outPath} is not valid JSON`);
+  }
+
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    fail(`written dossier at ${outPath} is not a JSON object`);
+  }
+
+  const written: unknown = (parsed as { posts?: unknown }).posts;
+  if (!Array.isArray(written)) {
+    fail(`written dossier at ${outPath} has no "posts" array`);
+  }
+  if (written.length !== expected.length) {
+    fail(
+      `written dossier has ${written.length} post(s), expected ${expected.length}`,
+    );
+  }
+  for (let i: number = 0; i < expected.length; i++) {
+    if (written[i] !== expected[i]) {
+      fail(
+        `written dossier entry ${i} differs: got ${String(written[i])}, expected ${expected[i]}`,
+      );
+    }
+  }
+}
+
 function main(): void {
   const botDir: string = process.env.MAKEFUN_BOT_DIR ?? ".";
   const outputDir: string = process.env.MAKEFUN_OUTPUT_DIR ?? "out";
@@ -91,8 +133,14 @@ function main(): void {
   const outPath: string = join(outputDir, "POSTS.json");
   writeFileSync(outPath, formatted, "utf8");
 
+  verifyWrittenDossier(outPath, posts);
+
   console.log(`Validated ${posts.length} X post URL(s) from ${join(botDir, "POSTS.json")}.`);
-  console.log(`Wrote dossier to ${outPath}.`);
+  console.log(`Wrote dossier to ${outPath} and verified its contents.`);
+  console.log("Verified post URLs:");
+  for (const url of posts) {
+    console.log(`  - ${url}`);
+  }
 }
 
 main();
