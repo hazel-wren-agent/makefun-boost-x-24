@@ -123,6 +123,32 @@ function verifyWrittenDossier(outPath: string, expected: string[]): void {
   }
 }
 
+interface PostBreakdown {
+  host: string;
+  handle: string;
+  statusId: string;
+  statusIdDigits: number;
+}
+
+const POST_URL_PARTS_PATTERN: RegExp =
+  /^https:\/\/([^/]+)\/([A-Za-z0-9_]{1,15})\/status\/(\d+)$/;
+
+function describePost(url: string): PostBreakdown {
+  const match: RegExpMatchArray | null = url.match(POST_URL_PARTS_PATTERN);
+  if (match === null) {
+    // Unreachable for URLs that passed loadPosts validation; fail loudly
+    // rather than printing a misleading breakdown.
+    fail(`cannot build validation breakdown for URL: ${url}`);
+  }
+  const [, host, handle, statusId] = match as unknown as [
+    string,
+    string,
+    string,
+    string,
+  ];
+  return { host, handle, statusId, statusIdDigits: statusId.length };
+}
+
 function main(): void {
   const botDir: string = process.env.MAKEFUN_BOT_DIR ?? ".";
   const outputDir: string = process.env.MAKEFUN_OUTPUT_DIR ?? "out";
@@ -143,6 +169,14 @@ function main(): void {
   console.log("Verified post URLs:");
   for (const url of posts) {
     console.log(`  - ${url}`);
+  }
+  console.log("Validation breakdown:");
+  console.log(`  verified count: ${posts.length}`);
+  for (const url of posts) {
+    const breakdown: PostBreakdown = describePost(url);
+    console.log(
+      `  - host=${breakdown.host} handle=@${breakdown.handle} status_id=${breakdown.statusId} status_id_digits=${breakdown.statusIdDigits}`,
+    );
   }
 }
 
