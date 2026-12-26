@@ -62,15 +62,18 @@ function loadPosts(botDir: string): string[] {
 
   const seen: Set<string> = new Set<string>();
   const validated: string[] = [];
-  for (const entry of posts as unknown[]) {
+  const entries: unknown[] = posts as unknown[];
+  for (let i: number = 0; i < entries.length; i++) {
+    const entry: unknown = entries[i];
+    const position: string = `entry ${i + 1} of ${entries.length}`;
     if (typeof entry !== "string") {
-      fail("POSTS.json: every post entry must be a string URL");
+      fail(`POSTS.json: ${position} must be a string URL`);
     }
     if (!POST_URL_PATTERN.test(entry)) {
-      fail(`POSTS.json: invalid X post URL: ${entry}`);
+      fail(`POSTS.json: invalid X post URL at ${position}: ${entry}`);
     }
     if (seen.has(entry)) {
-      fail(`POSTS.json: duplicate post URL: ${entry}`);
+      fail(`POSTS.json: duplicate post URL at ${position}: ${entry}`);
     }
     seen.add(entry);
     validated.push(entry);
